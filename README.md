@@ -8,7 +8,7 @@ A modular Python library for pricing European options using binomial tree, Black
 
 * Cox–Ross–Rubinstein binomial tree
 * Black–Scholes closed-form solution
-* Finite-difference Black–Scholes PDE solver *(in progress)*
+* Finite-difference Black–Scholes PDE solver
 
 ### Financial instruments
 
