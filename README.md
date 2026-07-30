@@ -37,7 +37,7 @@ The test suite verifies:
 * Put–call parity
 * Binomial convergence to Black–Scholes
 * Expiry behavior and sanity checks
-* PDE convergence to analytic solution (in progress)
+* PDE convergence to analytic solution
 
 ## Project Structure
 
