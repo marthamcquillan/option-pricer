@@ -81,7 +81,9 @@ Tests:
 tests/
 ├── Black–Scholes validation tests
 ├── Binomial convergence tests
-└── Finite-difference PDE tests
+├── Finite-difference PDE tests
+├── test_trinomial.py
+└── test_implied_volatility.py
 ```
 
 ## Model Descriptions
@@ -155,8 +157,6 @@ where $p_u$, $p_m$, and $p_d$ represent the risk-neutral transition probabilitie
 
 ### Implied Volatility Calibration
 
-### Implied Volatility Calibration
-
 Implied volatility is obtained by solving:
 
 ```math
@@ -177,6 +177,15 @@ The iteration continues until the pricing error falls below a specified toleranc
 * Python 3
 * NumPy
 * SciPy
+* pytest (for testing)
+
+## Running Tests
+
+Run the validation suite from the project root:
+
+```bash
+python -m pytest tests/ -v
+```
 
 ## Project Goals
 
