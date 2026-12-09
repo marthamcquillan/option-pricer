@@ -148,6 +148,8 @@ where $p_u$, $p_m$, and $p_d$ represent the risk-neutral transition probabilitie
 
 ### Implied Volatility Calibration
 
+### Implied Volatility Calibration
+
 Implied volatility is obtained by solving:
 
 ```math
@@ -157,7 +159,7 @@ V_{\text{BS}}(\sigma)-V_{\text{market}}=0
 The Newton–Raphson iteration is given by:
 
 ```math
-\sigma_{n+1} = \sigma_n - \frac{V_{\text{BS}}(\sigma_n)-V_{\text{market}}}{\operatorname{Vega}(\sigma_n)}
+\sigma_{n+1}=\sigma_n-\frac{V_{\text{BS}}(\sigma_n)-V_{\text{market}}}{\text{Vega}(\sigma_n)}
 ```
 
 The iteration continues until the pricing error falls below a specified tolerance.
@@ -194,4 +196,3 @@ Rather than relying on a single pricing formula, the library implements independ
 * Multi-leg option strategy valuation
 * Volatility smile and surface modeling
 
-The finite-
