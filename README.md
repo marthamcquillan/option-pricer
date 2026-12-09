@@ -51,6 +51,13 @@ The existing test suite covers:
 * Binomial convergence to Black–Scholes
 * Expiry behavior and sanity checks
 * PDE convergence to analytic solution (in progress)
+* CRR and JR trinomial convergence to Black–Scholes
+* American option early exercise premium and intrinsic value bounds
+* Numerical Greek sign and sanity checks
+* Implied volatility recovery across multiple volatility levels
+* Analytic vega validation using finite differences
+
+All 13 dedicated trinomial pricing and implied volatility tests pass.
 
 ## Project Structure
 
@@ -190,7 +197,6 @@ Rather than relying on a single pricing formula, the library implements independ
 
 * Complete finite-difference solver validation
 * Crank–Nicolson scheme
-* Expand trinomial pricing and implied volatility validation tests
 * Monte Carlo option pricing
 * Dynamic delta hedging simulations
 * Multi-leg option strategy valuation
