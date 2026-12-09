@@ -1,6 +1,7 @@
+
 # `option-pricer`
 
-A modular Python library for pricing European options using binomial tree, Black–Scholes, and finite-difference PDE methods, with an emphasis on financial theory validation, numerical correctness, and test-driven development.
+A modular Python library for pricing European and American options using binomial and trinomial trees, Black–Scholes, and finite-difference PDE methods. The library also includes implied volatility calibration and option Greeks, with an emphasis on financial theory validation, numerical correctness, and test-driven development.
 
 ## Features
 
@@ -9,10 +10,13 @@ A modular Python library for pricing European options using binomial tree, Black
 * Cox–Ross–Rubinstein binomial tree
 * Black–Scholes closed-form solution
 * Finite-difference Black–Scholes PDE solver
+* Recombining trinomial trees using CRR and Jarrow–Rudd parameterizations
+* American option pricing with early exercise
 
 ### Financial instruments
 
 * European calls and puts
+* American calls and puts
 
 ### Market abstraction
 
@@ -28,29 +32,40 @@ Explicit representation of market inputs:
 
 * Analytic Black–Scholes Greeks
 * Finite-difference approximations
+* Numerical delta and gamma using second-order Taylor approximations
+* Daily theta using quadratic interpolation
+
+### Implied volatility
+
+* Newton–Raphson implied volatility solver
+* Calibration to observed market option prices
+* Analytic vega for iterative volatility estimation
+* No-arbitrage price bounds and convergence criteria
 
 ### Numerical validation
 
-The test suite verifies:
+The existing test suite covers:
 
 * No-arbitrage bounds
 * Put–call parity
 * Binomial convergence to Black–Scholes
 * Expiry behavior and sanity checks
-* PDE convergence to analytic solution
+* PDE convergence to analytic solution (in progress)
 
 ## Project Structure
 
 ```
 option_pricer/
 │
-├── instruments.py        # Option definitions
-├── market.py             # Market data container
+├── instruments.py          # Option definitions
+├── market.py               # Market data container
 │
 └── models/
-    ├── black_scholes.py      # Closed-form analytic pricing
-    ├── binomial.py           # Cox–Ross–Rubinstein tree
-    └── finite_difference.py  # Black–Scholes PDE solver
+    ├── black_scholes.py     # Closed-form analytic pricing
+    ├── binomial.py          # Cox–Ross–Rubinstein tree
+    ├── finite_difference.py # Black–Scholes PDE solver
+    ├── trinomial.py         # American pricing and numerical Greeks
+    └── implied_volatility.py # Newton–Raphson volatility solver
 ```
 
 Tests:
@@ -66,55 +81,120 @@ tests/
 
 ### Black–Scholes
 
-The Black–Scholes model prices a European option by assuming the underlying asset follows a geometric Brownian motion under the risk-neutral measure. The option value satisfies a parabolic partial differential equation which admits a closed-form analytic solution. This implementation serves as both a pricing method and the reference solution used to validate numerical schemes.
+The Black–Scholes model prices European options by assuming the underlying asset follows a geometric Brownian motion under the risk-neutral measure. The option value satisfies a parabolic partial differential equation which admits a closed-form analytic solution. This implementation serves as both a pricing method and the reference solution used to validate numerical schemes.
 
 ### Binomial Tree
 
-The Cox–Ross–Rubinstein binomial model discretizes the underlying price process into a recombining tree. At each step the asset moves up or down by fixed factors, and the option value is computed by backward induction under the risk-neutral probability. As the number of time steps increases, the binomial price converges to the Black–Scholes price.
+The Cox–Ross–Rubinstein binomial model discretizes the underlying price process into a recombining tree. At each step, the asset moves up or down by fixed factors, and the option value is computed by backward induction under risk-neutral probabilities. As the number of time steps increases, the European binomial price converges to the Black–Scholes price.
+
+### Trinomial Tree
+
+The trinomial model extends the binomial framework by allowing the underlying asset to move up, down, or remain at a middle node at each time step. The implementation supports both Cox–Ross–Rubinstein and Jarrow–Rudd parameterizations.
+
+American options are priced through backward induction by comparing the continuation value with the intrinsic value at each node. This incorporates the possibility of early exercise.
+
+Delta and gamma are estimated using second-order Taylor approximations, while theta is calculated using quadratic interpolation.
 
 ### Finite Difference (PDE)
 
-The Black–Scholes equation can also be solved numerically by discretizing both time and asset price into a grid. The current implementation uses an implicit finite-difference time stepping scheme which requires solving a tridiagonal linear system at each time step. The solver is being validated by convergence tests against the analytic Black–Scholes solution. In progress.
+The Black–Scholes equation can also be solved numerically by discretizing both time and asset price into a grid. The current implementation uses an implicit finite-difference time-stepping scheme which requires solving a tridiagonal linear system at each time step.
+
+The solver is being validated through convergence tests against the analytic Black–Scholes solution.
+
+### Implied Volatility
+
+Implied volatility is estimated by solving for the volatility parameter that equates the theoretical Black–Scholes option price with an observed market price.
+
+The implementation uses the Newton–Raphson method, with analytic vega representing the derivative of the option price with respect to volatility. The solver incorporates no-arbitrage price bounds, convergence tolerances, and safeguards against invalid volatility estimates.
 
 ## Mathematical Background
 
-Under the risk-neutral measure, the option price $V(S,t)$ satisfies the Black–Scholes PDE:
+### Black–Scholes PDE
 
+Under the risk-neutral measure, the European option price $V(S,t)$ satisfies the Black–Scholes PDE:
 
 ```math
 \frac{\partial V}{\partial t}
-+ (r - q)S \frac{\partial V}{\partial S}
-+ \frac{1}{2}\sigma^2 S^2 \frac{\partial^2 V}{\partial S^2}
-- rV = 0
++ (r-q)S\frac{\partial V}{\partial S}
++ \frac{1}{2}\sigma^2S^2\frac{\partial^2V}{\partial S^2}
+-rV=0
 ```
 
-with terminal condition:
+with terminal conditions:
 
 $$
-V(S,T) = \max(S-K,0) \quad \text{(call)}
+V(S,T)=\max(S-K,0) \quad \text{(call)}
 $$
 
 $$
-V(S,T) = \max(K-S,0) \quad \text{(put)}
+V(S,T)=\max(K-S,0) \quad \text{(put)}
 $$
 
 The finite-difference solver approximates the spatial derivatives using central differences and advances the solution backward in time.
+
+### American Option Pricing
+
+At each node of the trinomial tree, the American option value is given by:
+
+```math
+V=\max\left(
+V_{\text{intrinsic}},
+e^{-r\Delta t}
+\left(p_uV_u+p_mV_m+p_dV_d\right)
+\right)
+```
+
+where $p_u$, $p_m$, and $p_d$ represent the risk-neutral transition probabilities.
+
+### Implied Volatility Calibration
+
+Implied volatility is obtained by solving:
+
+```math
+V_{\text{BS}}(\sigma)-V_{\text{market}}=0
+```
+
+The Newton–Raphson iteration is given by:
+
+```math
+\sigma_{n+1}
+=
+\sigma_n-
+\frac{V_{\text{BS}}(\sigma_n)-V_{\text{market}}}
+{\operatorname{Vega}(\sigma_n)}
+```
+
+The iteration continues until the pricing error falls below a specified tolerance.
+
+## Dependencies
+
+* Python 3
+* NumPy
+* SciPy
 
 ## Project Goals
 
 This project demonstrates:
 
-* numerical PDE methods in finance
-* convergence analysis
-* arbitrage-free validation
-* software engineering practices (modular design and testing)
+* Derivative valuation and financial modeling
+* European and American option pricing
+* Numerical PDE and lattice methods in finance
+* Market-data-driven implied volatility calibration
+* Option risk sensitivities and Greeks
+* Numerical optimization and convergence analysis
+* Arbitrage-free pricing validation
+* Software engineering practices, including modular design and testing
 
-Rather than relying on a single pricing formula, the library compares independent pricing methodologies and verifies they agree under theoretical constraints.
+Rather than relying on a single pricing formula, the library implements independent pricing methodologies and provides a framework for comparing their results under theoretical constraints.
 
 ## Future Work
 
 * Complete finite-difference solver validation
 * Crank–Nicolson scheme
-* American options (free boundary problem)
-* Implied volatility solver
-* Monte Carlo pricing
+* Expand trinomial pricing and implied volatility validation tests
+* Monte Carlo option pricing
+* Dynamic delta hedging simulations
+* Multi-leg option strategy valuation
+* Volatility smile and surface modeling
+
+The finite-
